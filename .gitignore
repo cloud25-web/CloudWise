@@ -1,0 +1,13 @@
+# Backend
+BACKEND/.env
+BACKEND/venv/
+BACKEND/__pycache__/
+BACKEND/**/*.pyc
+
+# Frontend
+FRONTEND/node_modules/
+FRONTEND/dist/
+
+# Environment files
+.env
+.env.*
