@@ -37,6 +37,7 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:5173",
         "https://cloudwise-iota.vercel.app",
+        "https://cloudwise-6h2evq4ku-abcrandom.vercel.app",
     ],
     allow_credentials=True,
     allow_methods=["*"],
