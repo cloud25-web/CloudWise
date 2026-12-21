@@ -135,22 +135,46 @@ Defined in [`BACKEND/utils/traffic.py`](BACKEND/utils/traffic.py) (24 hourly RPS
 
 ### System Architecture Diagram
 
+![CloudWise System Architecture](docs/cloudwise-architecture.png)
+
+- **High-resolution PNG:** [`docs/cloudwise-architecture.png`](docs/cloudwise-architecture.png)
+- **Print-ready PDF:** [`docs/cloudwise-architecture.pdf`](docs/cloudwise-architecture.pdf)
+
+#### Editable Mermaid Source
+
 ```mermaid
 flowchart LR
-    U["User (Browser)"] --> FE["React + Vite Frontend<br/>Tailwind CSS · Recharts · React Router"]
-    FE -->|"REST JSON API<br/>(Bearer JWT on protected routes)"| BE["FastAPI Backend<br/>Pydantic · bcrypt · PyJWT"]
-    BE -->|"psycopg parameterized SQL<br/>(TLS / sslmode=require)"| DB[("Neon PostgreSQL<br/>users & scenarios tables")]
+    U["User / Browser<br/>Desktop & Mobile Web"]
 
-    subgraph BE_MODULES["Backend Modules"]
-        direction TB
-        AUTH["services/auth.py<br/>Password Hash & JWT"]
-        REC["services/recommendation.py<br/>Service & Deployment Fit"]
-        COST["services/cost_calculator.py<br/>5-Model Cost & Scaling"]
-        ELAS["services/elasticity.py<br/>IaaS/PaaS & SLA Breaches"]
-        SCEN["services/scenario_manager.py<br/>& scenario_comparison.py"]
+    subgraph FE_LAYER["Frontend Layer — Hosted on Vercel (PaaS)"]
+        FE["React 19 + Vite 8 SPA<br/>Tailwind CSS · Recharts · React Router<br/>Lucide Icons · AuthContext · api.js"]
     end
 
-    BE --- BE_MODULES
+    subgraph BE_LAYER["Backend Layer — Hosted on Render (PaaS)"]
+        direction TB
+        API["Python + FastAPI<br/>Uvicorn · Pydantic v2 · CORS Middleware"]
+        AUTH["Authentication (JWT)<br/>services/auth.py · bcrypt · PyJWT"]
+        REC["Recommendation Engine<br/>services/recommendation.py"]
+        COST["Cost Calculator<br/>services/cost_calculator.py"]
+        ELAS["Elasticity Simulator<br/>services/elasticity.py"]
+        SCEN["Scenario Manager<br/>services/scenario_manager.py<br/>& scenario_comparison.py"]
+        API --> AUTH
+        API --> REC
+        API --> COST
+        API --> ELAS
+        API --> SCEN
+    end
+
+    subgraph DB_LAYER["Database Layer — Neon (Serverless DBaaS)"]
+        DB[("Neon PostgreSQL<br/>users (accounts)<br/>scenarios (user_id FK)")]
+    end
+
+    U -->|"HTTPS<br/>Loads SPA & submits forms"| FE
+    FE -->|"REST API (JSON)<br/>Authorization: Bearer JWT (protected)"| API
+    API -->|"JSON responses & JWT tokens"| FE
+    FE -->|"Rendered UI, charts & PDF"| U
+    AUTH -->|"psycopg v3 (TLS)<br/>Parameterized SQL"| DB
+    SCEN -->|"psycopg v3 (TLS)<br/>User-scoped SQL"| DB
 ```
 
 ### Authentication & Scenario Isolation Flow
@@ -214,14 +238,14 @@ Configured in [`BACKEND/database.py`](BACKEND/database.py) via `create_tables()`
 
 #### Hosting & Service Models
 
-| Layer | Planned / Configured Provider | Hosting Provider Service Model | Why |
+| Layer | Provider & Status | Hosting Provider Service Model | Why |
 | :--- | :--- | :--- | :--- |
-| Source Code & Collaboration | GitHub *(verified via `git remote`)* | **SaaS** | Managed Git hosting and web interface |
+| Source Code & Collaboration | GitHub *(active)* | **SaaS** | Managed Git hosting and web interface |
 | Database | Neon PostgreSQL *(active)* | **PaaS / Serverless DBaaS** | Managed PostgreSQL without OS or server maintenance |
-| Backend Hosting | Render *(pending deployment confirmation — no `render.yaml` in repo)* | **PaaS** | Runs the FastAPI web service without managing VMs |
-| Frontend Hosting | Vercel *(pending deployment confirmation — no `vercel.json` in repo)* | **PaaS** | Builds and serves the Vite static SPA globally |
+| Backend Hosting | Render *(successfully deployed and live)* | **PaaS** | Runs the FastAPI web service without managing VMs |
+| Frontend Hosting | Vercel *(successfully deployed and live)* | **PaaS** | Builds and serves the Vite static SPA globally |
 
-> **Application vs. Hosting Service Model:** CloudWise itself is a **web application (SaaS-style advisory tool)** for end users, while its underlying cloud hosting components rely on **PaaS / managed database services** (Neon, and planned Render/Vercel) rather than raw IaaS virtual machines.
+> **Application vs. Hosting Service Model:** CloudWise itself is a **web application (SaaS-style advisory tool)** for end users, while its underlying cloud hosting components rely on **PaaS / managed database services** (Neon, Render, and Vercel) rather than raw IaaS virtual machines.
 
 ---
 
@@ -231,14 +255,14 @@ Configured in [`BACKEND/database.py`](BACKEND/database.py) via `create_tables()`
 | :--- | :--- | :--- | :--- |
 | **GitHub** | Public source code repository | Free tier | Remote configured (`github.com/cloud25-web/CloudWise`) |
 | **Neon** | Serverless PostgreSQL database | Free tier | Active (`DATABASE_URL` configured locally, not committed) |
-| **Render** | FastAPI backend hosting | Free web service tier | Planned — `[CONFIRM AFTER DEPLOYMENT]` |
-| **Vercel** | React/Vite frontend hosting | Free Hobby tier | Planned — `[CONFIRM AFTER DEPLOYMENT]` |
+| **Render** | FastAPI backend hosting | Free web service tier | Active / Live (`https://cloudwise-backend-my0r.onrender.com/health`) |
+| **Vercel** | React/Vite frontend hosting | Free Hobby tier | Active / Live (`https://cloudwise-iota.vercel.app`) |
 
 All libraries used (`React`, `Vite`, `Tailwind CSS`, `Recharts`, `Lucide React`, `FastAPI`, `psycopg`, `bcrypt`, `PyJWT`, etc.) are open-source and free. CloudWise uses **CSS animations, `IntersectionObserver`, and browser print-to-PDF**—no paid animation or PDF APIs are used.
 
-### Zero-Cost Declaration *(Requires Developer Confirmation)*
+### Zero-Cost Declaration
 
-> **[CONFIRM BEFORE SUBMISSION]** "I confirm that no credit or debit card was entered and no paid plan or pay-as-you-go service was started."
+> "No payment card was entered and no paid plan was started for the services used in this project. The application uses the free tiers of Render, Vercel and Neon."
 
 ---
 
@@ -248,7 +272,7 @@ All libraries used (`React`, `Vite`, `Tailwind CSS`, `Recharts`, `Lucide React`,
 
 If all 800 students accessed CloudWise simultaneously:
 
-1. **Frontend Traffic & Static Asset Delivery:** Once hosted on a CDN-backed static platform (e.g., Vercel), HTML/JS/CSS bundles are cached at the edge, so static asset delivery scales comfortably without hitting the FastAPI backend.
+1. **Frontend Traffic & Static Asset Delivery:** Hosted on Vercel, HTML/JS/CSS bundles are cached at the edge CDN, so static asset delivery scales comfortably without hitting the FastAPI backend.
 2. **API Request Volume:** Each workload analysis triggers 5 concurrent `POST` requests from the browser (`/api/workload`, `/api/traffic`, `/api/recommend`, `/api/cost/compare`, `/api/elasticity`). If 800 users submit simultaneously, the backend could receive up to ~4,000 short-lived compute requests in a burst.
 3. **Backend CPU & Memory Constraints:** Single-worker free-tier FastAPI containers have limited CPU and RAM. While recommendation, cost, and 24-hour elasticity loops are lightweight in Python, bcrypt password hashing during simultaneous logins/signups is intentionally CPU-heavy (by design for security) and would queue requests first.
 4. **Database Connection Limits & Query Performance:** `database.py` currently opens and closes a new direct `psycopg.connect(DATABASE_URL)` connection per request without a connection pool. Simultaneous auth and scenario requests would quickly exhaust free-tier PostgreSQL connection limits or add TCP/TLS handshake latency—**this is the most likely first bottleneck.**
@@ -329,7 +353,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Frontend runs at **`http://localhost:5173`** *(matches the CORS origin allowed in `BACKEND/main.py`)*.
+Frontend runs at **`http://localhost:5173`** *(configured CORS origins in `BACKEND/main.py`: `http://localhost:5173`, `https://cloudwise-iota.vercel.app`, and `https://cloudwise-6h2evq4ku-abcrandom.vercel.app`)*.
 
 Additional frontend commands:
 
@@ -435,12 +459,12 @@ Executed in this repository (not an 800-user load test):
 
 | Item | Link / Placeholder |
 | :--- | :--- |
-| **Live Frontend URL** | `[ADD AFTER VERCEL DEPLOYMENT]` |
-| **Backend Health URL** | `[ADD AFTER RENDER DEPLOYMENT]` |
-| **GitHub Repository** | `https://github.com/cloud25-web/CloudWise` *(detected from git remote — confirm public visibility)* |
+| **Live Frontend URL** | https://cloudwise-iota.vercel.app |
+| **Backend Health URL** | https://cloudwise-backend-my0r.onrender.com/health |
+| **GitHub Repository** | https://github.com/cloud25-web/CloudWise |
 | **Demo Video** | `[ADD VIDEO LINK]` |
-| **Architecture Diagram** | Embedded in [Section 3](#3-technical-architecture) *(or `[ADD FILE/LINK]`)* |
-| **Evaluator Test Login** | `[ADD SEPARATE TEST ACCOUNT]` *(do not commit personal passwords)* |
+| **Architecture Diagram** | [PNG](docs/cloudwise-architecture.png) · [PDF](docs/cloudwise-architecture.pdf) · [Mermaid source](#editable-mermaid-source) |
+| **Evaluator Test Login** | Dedicated evaluator credentials will be provided separately through the official hackathon submission form. |
 
 ---
 
@@ -448,10 +472,9 @@ Executed in this repository (not an 800-user load test):
 
 ### AI Tools Used
 
-**1. Google Antigravity — Frontend Assistance**
+**1. Google Antigravity — Frontend & Authentication Assistance**
 - The overall frontend structure, layout planning, design direction, and visual choices were done by me.
-- Antigravity was used to assist with frontend implementation and authentication integration.
-- The cloud loading animation and scroll-based floating cloud animations were implemented with Antigravity's assistance.
+- Antigravity assisted with frontend implementation, authentication integration, cloud loading and scroll-based floating cloud animations, and backend authentication.
 
 **2. ChatGPT — Backend Guidance**
 - I coded the backend using Python and FastAPI.
