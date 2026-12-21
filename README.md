@@ -492,5 +492,5 @@ Executed in this repository (not an 800-user load test):
 
 > "This project is my own work, developed during the hackathon. I understand the implementation and can explain the code and architecture."
 
-- **Confirmed by:** `[ADD CONFIRMATION / SIGNATURE — Drishti Singh, Roll No. 2500320100486]`
-- **Date:** `[ADD SUBMISSION DATE]`
+- **Confirmed by:** `Drishti Singh, Roll No. 2500320100486`
+- **Date:** `21.12.26`
