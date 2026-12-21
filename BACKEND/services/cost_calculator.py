@@ -119,7 +119,7 @@ def calculate_saas_cost(users):
 
 def calculate_paas_cost(traffic_curve):
 
-    hourly_instances = simulate_instances(
+    hourly_instances = simulate_paas_instances(
         traffic_curve, PAAS_CAPACITY
     )
 
@@ -209,5 +209,28 @@ def simulate_instances(traffic_curve, capacity):
         # Scale up only for the next hour
         if required > active_instances:
             active_instances = required
+
+    return hourly_instances
+
+
+def simulate_paas_instances(traffic_curve, capacity=PAAS_CAPACITY):
+
+    active_instances = MIN_INSTANCES
+    hourly_instances = []
+
+    for requests in traffic_curve:
+
+        required = calculate_instances(requests, capacity)
+
+        # Scale down immediately if demand decreases
+        if required < active_instances:
+            active_instances = required
+
+        # Current hour uses currently active instances
+        hourly_instances.append(active_instances)
+
+        # PaaS adds at most one instance per hour, effective from the next hour
+        if required > active_instances:
+            active_instances += 1
 
     return hourly_instances

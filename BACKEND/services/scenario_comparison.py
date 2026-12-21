@@ -3,10 +3,10 @@ from schema.workload import Workload
 from services.cost_calculator import calculate_all_costs
 
 
-def compare_scenarios(id1, id2):
+def compare_scenarios(id1, id2, user_id):
 
-    scenario1 = get_scenario_by_id(id1)
-    scenario2 = get_scenario_by_id(id2)
+    scenario1 = get_scenario_by_id(id1, user_id)
+    scenario2 = get_scenario_by_id(id2, user_id)
 
     if scenario1 is None or scenario2 is None:
         return None
